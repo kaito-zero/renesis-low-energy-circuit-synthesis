@@ -23,11 +23,18 @@ extraction decks expect that location too; edit their .lib line for another.
 Tested with ngspice 42.
 
 Measured against the model with this file (capped cycle energy, since
---spice-gen writes the capped map, vs twice the up-ramp energy at 10 ns):
+--spice-gen writes the capped map, vs twice the up-ramp energy at 10 ns).
+The generated decks leave the pMOS bulk floating: VDDB inside RNS_TG is not a
+port and is not declared global, so each instance gets its own bulk node.
+sky130ize.py keeps the deck as generated; adding `.global VDDB` ties it, which
+is how the constants above were extracted.
 
-    c17     0.1335 vs 0.1302 pJ   1.03
-    c432    6.28   vs 6.02 pJ     1.04
-    chain   0.2843 vs 0.2207 pJ   1.29   y = ((a^b)&(c^d)) ^ ((e^f)|(g^h)), two levels
+                     bulk floating        bulk tied
+    c17     0.1335 vs 0.1302 pJ  1.03     vs 0.150 pJ  0.89
+    c432    6.28   vs 6.02 pJ    1.04     vs 7.09 pJ   0.89
+    chain   0.2843 vs 0.2207 pJ  1.29     vs 0.272 pJ  1.04
+
+chain is y = ((a^b)&(c^d)) ^ ((e^f)|(g^h)), two levels.
 
 c_diff_ff is a first-order term: it bills two terminals for every device,
 every cycle. It is close on c17 and c432 and 29 percent high on the

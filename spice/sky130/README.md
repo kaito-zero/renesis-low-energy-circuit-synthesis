@@ -17,8 +17,18 @@ four clock sources deliver over the steady cycles.
 
     python3 sky130ize.py c432.sp c432_10ns.sp 10 2 1.68
 
-The decks expect the PDK at ~/.ciel/sky130A (installed with `ciel`); edit
-the .lib line for another location. Tested with ngspice 42.
+sky130ize.py takes the model library as an optional last argument, else
+from $SKY130_LIB, else from ~/.ciel/sky130A where `ciel` installs it. The
+extraction decks expect that location too; edit their .lib line for another.
+Tested with ngspice 42.
 
-Measured against the model with this file (cv2_cycle_pJ vs twice the
-up-ramp energy): c17 0.1335 vs 0.1302 pJ, c432 6.10 vs 6.02 pJ.
+Measured against the model with this file (capped cycle energy, since
+--spice-gen writes the capped map, vs twice the up-ramp energy at 10 ns):
+
+    c17     0.1335 vs 0.1302 pJ   1.03
+    c432    6.28   vs 6.02 pJ     1.04
+    chain   0.2843 vs 0.2207 pJ   1.29   y = ((a^b)&(c^d)) ^ ((e^f)|(g^h)), two levels
+
+c_diff_ff is a first-order term: it bills two terminals for every device,
+every cycle. It is close on c17 and c432 and 29 percent high on the
+two-level chain, so it is a starting point rather than an exact count.

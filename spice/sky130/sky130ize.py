@@ -9,17 +9,22 @@ ramp, and measures, over the steady cycles:
   e_diss  net energy the four power-clock sources deliver (dissipated)
   e_up    energy they deliver while ramping up (what is stored, plus loss)
 
-usage: sky130ize.py in.sp out.sp ramp_ns n_cycles c_out_fF
+usage: sky130ize.py in.sp out.sp ramp_ns n_cycles c_out_fF [sky130.lib.spice]
+
+The model library is the last argument, else $SKY130_LIB, else the place
+`ciel` installs it: ~/.ciel/sky130A/libs.tech/ngspice/sky130.lib.spice
 """
-import re, sys
+import os, re, sys
 src, dst, ramp_ns, ncyc, cout = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), float(sys.argv[5])
+lib = sys.argv[6] if len(sys.argv) > 6 else os.environ.get(
+    'SKY130_LIB', os.path.expanduser('~/.ciel/sky130A/libs.tech/ngspice/sky130.lib.spice'))
 s = open(src).read()
 k = ramp_ns / 10.0                       # generated decks use 10 ns ramps
 s = re.sub(r'\.model NSTUB.*\n', '', s)
 s = re.sub(r'\.model PSTUB.*\n', '', s)
 s = s.replace('MN a t b 0    NSTUB W=2u  L=0.18u', 'XMN a t b 0 sky130_fd_pr__nfet_01v8 w=1.0 l=0.15')
 s = s.replace('MP a f b VDDB PSTUB W=4u  L=0.18u', 'XMP a f b VDDB sky130_fd_pr__pfet_01v8 w=2.0 l=0.15')
-s = s.replace('* transmission gate', '.lib /root/.ciel/sky130A/libs.tech/ngspice/sky130.lib.spice tt\n* transmission gate', 1)
+s = s.replace('* transmission gate', f'.lib {lib} tt\n* transmission gate', 1)
 period = 40.0 * k
 def phase(i):
     # rise at 10i, hold, fall, low; period 40, offset 10 per phase (scaled)
